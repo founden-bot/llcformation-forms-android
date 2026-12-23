@@ -95,12 +95,16 @@ def pictures():
         start(pose); wait(words); time.sleep(3); shot(name)
     sh(f"cmd uimode night yes"); start("signed"); wait("The filled-in form"); time.sleep(3); shot("dark-1-signed"); start("w9-open"); wait("Who is being paid?"); time.sleep(1); shot("dark-3-w9"); sh("cmd uimode night no")
 
-# 4. The app in every language it has words for: the first screen, the W-8BEN's questions and the finished form, each found by its own words.
+# 4. The app in every language it has words for: the first screen, the W-8BEN's questions and the finished form, each found by its own words. In
+# Spanish the W-9 and the 1099-NEC too.
 def languages():
     for file in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../app/src/main/assets/words/*.json"))):
         lang = os.path.basename(file)[:-5]; said = json.load(open(file))["words"]
         for name, pose, words in (("forms", "forms", said["You get paid"]), ("w8ben-questions", "w8ben-open", said["Who is being paid?"]), ("w8ben", "w8ben", said["Your {form}"].replace("{form}", "W-8BEN"))):
             start(pose, lang); wait(words); time.sleep(3 if name == "w8ben" else 1.5); shot(f"{lang}-{name}")
+        if lang == "es":
+            for name, pose, words in (("signed", "signed", said["Your {form}"].replace("{form}", "W-9")), ("w9", "w9-open", said["Who is being paid?"]), ("sign", "signing", said["Sign the form"]), ("nec", "nec", said["Your {form}"].replace("{form}", "1099-NEC")), ("nec-questions", "nec-open", said["Who did you pay?"])):
+                start(pose, lang); wait(words); time.sleep(3); shot(f"{lang}-{name}")
 
 failed, part = [], os.environ.get("PART", "all")
 for walk in {"all": (typed, sent_on, pictures, languages), "walk": (typed, sent_on, pictures), "languages": (languages,)}[part]:

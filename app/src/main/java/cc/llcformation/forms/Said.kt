@@ -34,6 +34,9 @@ object Said {
         else day.format(DateTimeFormatter.ofLocalizedDate(style).withLocale(if (lang == "en") Locale.US else Locale.forLanguageTag(lang)))
 }
 
-/** A phrase in the phone's language, by its English, with the names in braces filled in. A date that ends in a stop takes no second one. */
+/**
+ * A phrase in the phone's language, by its English, with the names in braces filled in. A date that ends in a stop takes no second one, and a mark
+ * in front of a form's number keeps "1099-NEC" from turning into "NEC-1099" between words that read from the right.
+ */
 fun t(english: String, vararg names: Pair<String, String>): String =
-    names.fold(Said.of(english)) { said, (name, value) -> said.replace("{$name}", value) }.let { if (names.isEmpty()) it else it.replace(Regex("""\.\.(?=\s|$)"""), ".") }
+    names.fold(Said.of(english)) { said, (name, value) -> said.replace("{$name}", if (Said.rtl && name == "form") "\u200E$value" else value) }.let { if (names.isEmpty()) it else it.replace(Regex("""\.\.(?=\s|$)"""), ".") }

@@ -52,11 +52,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -151,7 +155,8 @@ private fun TextLine(row: Row, work: FormWork) {
         BasicTextField(
             text, { work.type(row.id, it) },
             Modifier.fillMaxWidth().focusRequester(field),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            // An answer in Latin letters keeps its own order ("12 Rua Nova") also where the questions read from the right.
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface, textDirection = TextDirection.ContentOrLtr, textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Start), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             singleLine = !row.tall, minLines = if (row.tall) 4 else 1,
             keyboardOptions = KeyboardOptions(
                 capitalization = if (row.tall || row.keys == null) KeyboardCapitalization.Sentences else KeyboardCapitalization.Words, autoCorrectEnabled = row.tall,
