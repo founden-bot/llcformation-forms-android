@@ -4,8 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.util.AtomicFile
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -46,9 +46,10 @@ class FormWork(private val model: AppModel, first: SavedForm) {
     private val turn = Mutex()
     var screen by mutableStateOf<FormScreen?>(null)
         private set
-    /** Answers the engine has still to read back: until then the field keeps what was typed. */
-    var waiting by mutableIntStateOf(0)
-        private set
+    /** Answers the engine has still to read back. */
+    private var waiting = 0
+    /** What was typed since the engine last caught up, by row: a field shows this first, so a slow answer never takes back a letter. */
+    private val typed = mutableStateMapOf<String, String>()
     var making by mutableStateOf(false)
         private set
     var problem by mutableStateOf<String?>(null)
@@ -56,6 +57,8 @@ class FormWork(private val model: AppModel, first: SavedForm) {
 
     init { model.viewModelScope.launch { turn.withLock { screen = model.engine.describe(form, kept) } } }
 
+    fun shown(row: Row): String = typed[row.id] ?: row.value
+    fun type(row: String, text: String) { typed[row] = text; answer(row, text) }
     fun answer(row: String, value: Any) {
         problem = null
         waiting++
@@ -66,7 +69,7 @@ class FormWork(private val model: AppModel, first: SavedForm) {
                     val now = model.engine.describe(form, kept)
                     screen = now
                     model.change(id, kept, now.who)
-                } finally { waiting-- }
+                } finally { if (--waiting == 0) typed.clear() }
             }
         }
     }

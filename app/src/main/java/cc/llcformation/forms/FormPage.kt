@@ -39,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -143,19 +142,18 @@ private fun FormRow(row: Row, section: Section, work: FormWork, pick: () -> Unit
     }
 }
 
-/** One answer to type. The field keeps what the finger typed until the engine has read all of it back. */
+/** One answer to type. */
 @Composable
 private fun TextLine(row: Row, work: FormWork) {
-    var text by rememberSaveable(row.id) { mutableStateOf(row.value) }
+    val text = work.shown(row)
     val field = remember { FocusRequester() }
-    LaunchedEffect(row.value, work.waiting) { if (work.waiting == 0 && text != row.value) text = row.value }
     Column(
         Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null) { field.requestFocus() }.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(row.label, style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.clearAndSetSemantics {})
         BasicTextField(
-            text, { text = it; if (it != row.value || work.waiting > 0) work.answer(row.id, it) },
+            text, { work.type(row.id, it) },
             Modifier.fillMaxWidth().focusRequester(field).semantics { contentDescription = row.label },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             singleLine = !row.tall, minLines = if (row.tall) 4 else 1,
