@@ -194,7 +194,8 @@ private val CERTIFY = listOf(
 private fun SignPage(first: List<List<Float>>, onBack: () -> Unit, onSign: (Signature) -> Unit) {
     val density = LocalDensity.current.density
     val strokes = remember { first.map { s -> s.chunked(2) { (x, y) -> Offset(x * density, y * density) } }.toMutableStateList() }
-    val drawn = strokes.sumOf { it.size } > 8
+    // Something is written: the length of the lines, since how many points a stroke has depends on the phone.
+    val drawn = strokes.sumOf { s -> s.zipWithNext { a, b -> (b - a).getDistance().toDouble() }.sum() } > 40 * density
     BackHandler(onBack = onBack)
     Screen("Sign your W-9", onBack = onBack, bottom = {
         Column(
