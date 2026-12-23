@@ -17,14 +17,16 @@ def nodes():
 def box(n): return list(map(int, re.findall(r"\d+", n.get("bounds"))))
 def find(words, last=False, field=False):
     all = nodes()
-    if field: return next((n for n in all if n.get("class") == "android.widget.EditText" and n.get("content-desc") == words), None)
+    if field:
+        same = [n for n in all if words in (n.get("text"), n.get("content-desc"))]
+        return next((n for n in same if (n.get("class") or "").endswith("EditText")), same[-1] if same else None)
     hits = [n for n in all if words in (n.get("text"), n.get("content-desc"))] or [n for n in all if words in (n.get("text") or "") or words in (n.get("content-desc") or "")]
     return hits[-1 if last else 0] if hits else None
 def shot(name):
     os.makedirs(OUT, exist_ok=True); open(f"{OUT}/{name}.png", "wb").write(adb("exec-out", "screencap", "-p", raw=True))
 def stop(why):
     shot("missing"); print(adb("logcat", "-d", "-b", "crash")[-4000:]); print(adb("logcat", "-d", "-s", "chromium:*", "AndroidRuntime:*")[-3000:])
-    raise SystemExit(why + ": " + " | ".join(filter(None, (n.get("text") or n.get("content-desc") for n in nodes())))[:1200])
+    raise SystemExit(why + ": " + " | ".join(filter(None, ((n.get("text") or n.get("content-desc") or "") + " [" + (n.get("class") or "").split(".")[-1] + "]" for n in nodes() if n.get("text") or n.get("content-desc"))))[:1500])
 def wait(words, last=False, seconds=30):
     end = time.time() + seconds
     while time.time() < end:

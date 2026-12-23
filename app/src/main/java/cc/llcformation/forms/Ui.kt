@@ -176,6 +176,6 @@ fun Paper(number: String) = Column(
     Modifier.size(46.dp, 56.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(8.dp)).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp).clearAndSetSemantics {},
     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
-    Text(number, fontSize = if (number.length > 5) 8.sp else 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+    Text(number, fontSize = when { number.length > 7 -> 7.sp; number.length > 5 -> 8.sp; else -> 11.sp }, letterSpacing = 0.sp, lineHeight = 14.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
     repeat(3) { Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(1.dp))) }
 }
