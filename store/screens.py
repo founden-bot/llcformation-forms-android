@@ -34,9 +34,12 @@ def wait(words, last=False, seconds=30):
     stop(f"'{words}' is not on the screen")
 def press(n): x0, y0, x1, y1 = box(n); sh(f"input tap {(x0+x1)//2} {(y0+y1)//2}"); time.sleep(1)
 def reach(words, last=False, field=False):
-    """Scrolls down until the words stand clear of the edges."""
+    """Scrolls down until the words stand clear of the edges, or the page has no more to scroll."""
+    before = None
     for _ in range(16):
         n = find(words, last, field)
+        if n is not None and before == box(n) and box(n)[3] <= H * 0.97: return n
+        before = box(n) if n is not None else None
         if n is not None and box(n)[3] < H * 0.88 and box(n)[1] > H * 0.1: return n
         up = n is not None and box(n)[1] <= H * 0.1
         a, b = (.42, .66) if up else (.70, .44)
