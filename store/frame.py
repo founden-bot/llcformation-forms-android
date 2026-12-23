@@ -12,8 +12,8 @@ def quiet_bar(src):
     out = tempfile.mktemp(suffix=".png"); tint = subprocess.run(["convert", src, "-format", "%[pixel:p{540,6}]", "info:"], check=True, capture_output=True, text=True).stdout
     subprocess.run(["convert", src, "-fill", tint, "-draw", "rectangle 0,0 1080,112", out], check=True); return out
 data = lambda p: "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode()
-# A form's name never breaks over two lines.
-whole = lambda words: re.sub(r"\b[A-Z0-9]+-[A-Z0-9]+\b", r'<span style="white-space:nowrap">\g<0></span>', html.escape(words))
+# A form's name never breaks over two lines, also straight after an Arabic, Japanese or Korean letter.
+whole = lambda words: re.sub(r"(?<![A-Za-z0-9])[A-Z0-9]+-[A-Z0-9]+(?![A-Za-z0-9])", r'<span style="white-space:nowrap">\g<0></span>', html.escape(words))
 os.makedirs(OUT, exist_ok=True)
 SETS = {
     # The US and US Spanish listings lead with the W-9, every other one with the W-8BEN.
