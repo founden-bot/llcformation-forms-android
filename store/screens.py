@@ -17,9 +17,7 @@ def nodes():
 def box(n): return list(map(int, re.findall(r"\d+", n.get("bounds"))))
 def find(words, last=False, field=False):
     all = nodes()
-    if field:
-        same = [n for n in all if words in (n.get("text"), n.get("content-desc"))]
-        return next((n for n in same if (n.get("class") or "").endswith("EditText")), same[-1] if same else None)
+    if field: return next((n for n in all if (n.get("class") or "").endswith("EditText") and any(words in (c.get("text"), c.get("content-desc")) for c in n.iter("node"))), None)
     hits = [n for n in all if words in (n.get("text"), n.get("content-desc"))] or [n for n in all if words in (n.get("text") or "") or words in (n.get("content-desc") or "")]
     return hits[-1 if last else 0] if hits else None
 def shot(name):
@@ -65,31 +63,40 @@ for c in ("exit", "enter", "clock -e hhmm 0900", "battery -e level 100 -e plugge
     sh("am broadcast -a com.android.systemui.demo -e command " + c)
 
 # 1. A W-9 typed in, made, signed with a finger, kept after the app is closed, and handed to the share sheet.
-sh(f"pm clear {APP}"); start(); wait("Form W-9"); shot("walk-10-home")
-tap("Form W-9"); wait("Who is being paid?"); shot("walk-11-empty")
-tap("LLC with one owner")
-for label, text in (("The owner's own name", "Jordan Avery"), ("The LLC's name", "Avery Design LLC"), ("SSN or ITIN", "000123456"), ("Street and number", "100 Main Street"), ("City", "Austin")): write(label, text)
-shot("walk-12-typing")
-write("State", "TX"); write("ZIP code", "78701"); reach("Make my W-9"); shot("walk-13-filled")
-tap("Make my W-9"); wait("Your W-9"); wait("The filled-in form"); shot("walk-14-made")
-tap("Sign it here"); pad = box(wait("Signature")); x = lambda f: int(pad[0] + (pad[2]-pad[0]) * f); y = lambda f: int(pad[1] + (pad[3]-pad[1]) * f)
-for a, b, c, d in ((.2, .65, .35, .3), (.35, .3, .45, .7), (.45, .7, .8, .35)): sh(f"input swipe {x(a)} {y(b)} {x(c)} {y(d)} 300")
-time.sleep(1); shot("walk-15-signing"); press(wait("Sign the form")); wait("The filled-in form"); time.sleep(2); shot("walk-16-signed")
-if find("Sign it here") is not None: stop("a signed form still asks for a signature")
-start(); press(wait("Saved")); wait("Avery Design LLC"); wait("Signed"); shot("walk-17-saved")
-press(wait("Avery Design LLC")); wait("The filled-in form"); time.sleep(1); press(wait("The filled-in form")); wait("Page 1"); time.sleep(2); shot("walk-18-read"); sh("input keyevent BACK")
-tap("Send the PDF"); time.sleep(4); shot("walk-19-share"); sh("input keyevent BACK"); time.sleep(1)
-tap("Save it to this phone"); time.sleep(4); shot("walk-20-save"); sh("input keyevent BACK"); time.sleep(1)
-tap("Print it"); time.sleep(6); shot("walk-21-print"); sh("input keyevent BACK"); time.sleep(1)
+def typed():
+    sh(f"pm clear {APP}"); start(); wait("Form W-9"); shot("walk-10-home")
+    tap("Form W-9"); wait("Who is being paid?"); shot("walk-11-empty")
+    tap("LLC with one owner")
+    for label, text in (("The owner's own name", "Jordan Avery"), ("The LLC's name", "Avery Design LLC"), ("SSN or ITIN", "000123456"), ("Street and number", "100 Main Street"), ("City", "Austin")): write(label, text)
+    shot("walk-12-typing")
+    write("State", "TX"); write("ZIP code", "78701"); reach("Make my W-9"); shot("walk-13-filled")
+    tap("Make my W-9"); wait("Your W-9"); wait("The filled-in form"); shot("walk-14-made")
+    tap("Sign it here"); pad = box(wait("Signature")); x = lambda f: int(pad[0] + (pad[2]-pad[0]) * f); y = lambda f: int(pad[1] + (pad[3]-pad[1]) * f)
+    for a, b, c, d in ((.2, .65, .35, .3), (.35, .3, .45, .7), (.45, .7, .8, .35)): sh(f"input swipe {x(a)} {y(b)} {x(c)} {y(d)} 300")
+    time.sleep(1); shot("walk-15-signing"); press(wait("Sign the form")); wait("The filled-in form"); time.sleep(2); shot("walk-16-signed")
+    if find("Sign it here") is not None: stop("a signed form still asks for a signature")
+    start(); press(wait("Saved")); wait("Avery Design LLC"); wait("Signed"); shot("walk-17-saved")
+    press(wait("Avery Design LLC")); wait("The filled-in form"); time.sleep(1); press(wait("The filled-in form")); wait("Page 1"); time.sleep(2); shot("walk-18-read"); sh("input keyevent BACK")
+    tap("Send the PDF"); time.sleep(4); shot("walk-19-share"); sh("input keyevent BACK"); time.sleep(1)
+    tap("Save it to this phone"); time.sleep(4); shot("walk-20-save"); sh("input keyevent BACK"); time.sleep(1)
+    tap("Print it"); time.sleep(6); shot("walk-21-print"); sh("input keyevent BACK"); time.sleep(1)
 
 # 2. An LLC owned from abroad is sent to the W-8BEN, and a small 1099-NEC asks for the state.
-start(); tap("Form W-9"); wait("Who is being paid?"); tap("LLC with one owner"); tap("Someone abroad"); shot("walk-30-abroad"); tap("Fill in Form W-8BEN"); wait("Your full name"); write("Your full name", "Ana Costa"); shot("walk-31-w8ben")
-start(); tap("Form 1099-NEC"); write("Total for the year, $", "900"); tap("State they live in"); press(wait("Search")); sh("input text Colo"); time.sleep(1); shot("walk-32-states"); press(wait("Colorado")); wait("Colorado"); shot("walk-33-state-answer")
+def sent_on():
+    start(); tap("Form W-9"); wait("Who is being paid?"); tap("LLC with one owner"); tap("Someone abroad"); shot("walk-30-abroad"); tap("Fill in Form W-8BEN"); wait("Your full name"); write("Your full name", "Ana Costa"); shot("walk-31-w8ben")
+    start(); tap("Form 1099-NEC"); write("Total for the year, $", "900"); tap("State they live in"); press(wait("Search")); sh("input text Colo"); time.sleep(1); shot("walk-32-states"); press(wait("Colorado")); wait("Colorado"); shot("walk-33-state-answer")
 
 # 3. Every form makes its PDF, on made-up answers, and the store's pictures are taken.
-for name, pose, words in (("1-signed", "signed", "The filled-in form"), ("2-forms", "forms", "Form W-9"), ("3-w9", "w9-open", "Who is being paid?"), ("4-sign", "signing", "Sign the form"), ("5-nec", "nec", "The filled-in form"), ("6-saved", "saved", "Signed"), ("7-ss4", "ss4", "The filled-in form"), ("8-f2553", "f2553", "The filled-in form"), ("9-w8ben", "w8ben", "The filled-in form"), ("10-about", "about", "Your privacy")):
-    start(pose); wait(words); time.sleep(3); shot(name)
-sh(f"cmd uimode night yes"); start("signed"); wait("The filled-in form"); time.sleep(3); shot("dark-1-signed"); start("w9-open"); wait("Who is being paid?"); time.sleep(1); shot("dark-3-w9"); sh("cmd uimode night no")
+def pictures():
+    for name, pose, words in (("1-signed", "signed", "The filled-in form"), ("2-forms", "forms", "Form W-9"), ("3-w9", "w9-open", "Who is being paid?"), ("4-sign", "signing", "Sign the form"), ("5-nec", "nec", "The filled-in form"), ("6-saved", "saved", "Signed"), ("7-ss4", "ss4", "The filled-in form"), ("8-f2553", "f2553", "The filled-in form"), ("9-w8ben", "w8ben", "The filled-in form"), ("10-about", "about", "Your privacy")):
+        start(pose); wait(words); time.sleep(3); shot(name)
+    sh(f"cmd uimode night yes"); start("signed"); wait("The filled-in form"); time.sleep(3); shot("dark-1-signed"); start("w9-open"); wait("Who is being paid?"); time.sleep(1); shot("dark-3-w9"); sh("cmd uimode night no")
+
+failed = []
+for walk in (typed, sent_on, pictures):
+    try: walk()
+    except (SystemExit, Exception) as why: failed.append(f"{walk.__name__}: {why}"); shot("stopped-" + walk.__name__)
 crash = adb("logcat", "-d", "-b", "crash")
-if APP in crash: raise SystemExit("it crashed:\n" + crash[-3000:])
+if APP in crash: failed.append("it crashed:\n" + crash[-3000:])
 print("photographed", sorted(os.listdir(OUT)))
+open(OUT + "/failed.txt", "w").write("\n\n".join(failed)); print("\n\n".join(failed) or "every step done")

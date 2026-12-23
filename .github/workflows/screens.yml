@@ -45,3 +45,5 @@ jobs:
         run: |
           mkdir -p shots framed; zip -qr shots.zip shots framed
           gh release create "screens-${{ github.run_number }}" shots.zip --title "Screens ${{ github.run_number }}" --notes "At ${{ github.sha }}" --prerelease
+      - name: Every step done
+        run: "test ! -s shots/failed.txt || { cat shots/failed.txt; exit 1; }"

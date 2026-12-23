@@ -53,9 +53,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -151,10 +148,9 @@ private fun TextLine(row: Row, work: FormWork) {
         Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null) { field.requestFocus() }.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(row.label, style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.clearAndSetSemantics {})
         BasicTextField(
             text, { work.type(row.id, it) },
-            Modifier.fillMaxWidth().focusRequester(field).semantics { contentDescription = row.label },
+            Modifier.fillMaxWidth().focusRequester(field),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             singleLine = !row.tall, minLines = if (row.tall) 4 else 1,
             keyboardOptions = KeyboardOptions(
@@ -162,7 +158,13 @@ private fun TextLine(row: Row, work: FormWork) {
                 keyboardType = when (row.keys) { "number" -> KeyboardType.Number; "money" -> KeyboardType.Decimal; "phone" -> KeyboardType.Phone; else -> KeyboardType.Text },
                 imeAction = if (row.tall) ImeAction.Default else ImeAction.Next,
             ),
-            decorationBox = { inner -> Box { if (text.isEmpty()) Text(row.placeholder.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.outline); inner() } },
+            // The label is part of the field, so a screen reader names the field it stands on.
+            decorationBox = { inner ->
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(row.label, style = MaterialTheme.typography.bodyMedium, color = quiet)
+                    Box { if (text.isEmpty()) Text(row.placeholder.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.outline); inner() }
+                }
+            },
         )
         if (row.hint != null) Text(row.hint, style = MaterialTheme.typography.bodySmall, color = quiet)
     }
