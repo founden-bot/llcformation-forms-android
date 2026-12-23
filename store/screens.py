@@ -10,7 +10,7 @@ def sh(cmd): return adb("shell", cmd)
 def nodes():
     for _ in range(5):
         sh("uiautomator dump /sdcard/ui.xml")
-        raw = adb("exec-out", "cat", "/sdcard/ui.xml", raw=True).decode(errors="replace")
+        raw = adb("exec-out", "cat", "/sdcard/ui.xml", raw=True).decode(errors="replace").replace("\u200e", "").replace("&#8206;", "")  # the mark that keeps a form's number in order is not a word
         try: return list(ET.fromstring(raw).iter("node"))
         except ET.ParseError: time.sleep(1)
     raise SystemExit("the screen could not be read")
