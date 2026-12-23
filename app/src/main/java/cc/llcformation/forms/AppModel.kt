@@ -174,7 +174,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 var kept = engine.start(form)
                 for ((row, value) in Pose.answers[form].orEmpty()) kept = engine.answer(form, kept, row, value)
                 val id = add(form, kept)
-                edit(id) { it.copy(who = engine.describe(form, kept).who, made = true, signature = signature) }
+                val who = engine.describe(form, kept).who
+                edit(id) { it.copy(who = who, made = true, signature = signature) }
                 return id
             }
             when (shot) {
