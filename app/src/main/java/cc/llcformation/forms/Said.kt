@@ -20,16 +20,15 @@ object Said {
         private set
     val rtl get() = lang == "ar" || lang == "ur"
 
-    fun load(context: Context, tag: String = context.resources.configuration.locales[0].language) {
-        // Java still writes Indonesian by its old code.
-        val short = if (tag == "in") "id" else tag
+    fun load(context: Context, tag: String = context.resources.configuration.locales[0].toLanguageTag()) {
+        val short = if (Regex("^zh.*(Hant|TW|HK|MO)").containsMatchIn(tag)) "zh-Hant" else tag.substringBefore('-')
         val file = runCatching { JSONObject(context.assets.open("words/$short.json").use { it.readBytes().decodeToString() }) }.getOrNull()
         lang = if (file == null) "en" else short
         guide = file?.getString("guide") ?: "/"
         words = file?.getJSONObject("words")?.let { all -> all.keys().asSequence().associateWith { all.getString(it) } }.orEmpty()
     }
     fun of(english: String) = words[english] ?: english
-    fun list(items: List<String>) = items.joinToString(when (lang) { "ja", "zh" -> "、"; "ar", "ur" -> "، "; else -> ", " })
+    fun list(items: List<String>) = items.joinToString(when (lang) { "ja", "zh", "zh-Hant" -> "、"; "ar", "ur" -> "، "; else -> ", " })
     fun day(day: LocalDate, style: FormatStyle = FormatStyle.LONG): String =
         if (lang == "en" && style == FormatStyle.LONG) day.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US))
         else day.format(DateTimeFormatter.ofLocalizedDate(style).withLocale(if (lang == "en") Locale.US else Locale.forLanguageTag(lang)))

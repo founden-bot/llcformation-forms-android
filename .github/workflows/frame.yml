@@ -10,10 +10,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          TAG=$(gh release list --limit 40 --json tagName --jq '[.[].tagName|select(startswith("screens-"))][0]'); echo "$TAG"
-          gh release download "$TAG" -p shots.zip && unzip -qo shots.zip 'shots/*' && mv shots.zip old.zip
+          # The two newest runs together: one may hold the walk, the other the languages.
+          TAG=$(gh release list --limit 40 --json tagName --jq '[.[].tagName|select(startswith("screens-"))][:2]|reverse|join(" ")'); echo "$TAG"
+          for t in $TAG; do gh release download "$t" -p shots.zip --clobber && unzip -qo shots.zip 'shots/*'; done; mv shots.zip old.zip
           mkdir -p ~/.fonts && curl -sfL 'https://github.com/google/fonts/raw/main/ofl/publicsans/PublicSans%5Bwght%5D.ttf' -o ~/.fonts/PublicSans.ttf && fc-cache -f
-          sudo apt-get install -y -qq imagemagick > /dev/null
+          sudo apt-get install -y -qq imagemagick fonts-noto-core fonts-noto-cjk > /dev/null
           python3 store/frame.py shots framed
           zip -qr framed.zip framed
           gh release create "framed-${{ github.run_number }}" framed.zip --title "Framed ${{ github.run_number }}" --notes "From $TAG at ${{ github.sha }}" --prerelease

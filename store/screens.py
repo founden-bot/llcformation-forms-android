@@ -1,6 +1,6 @@
 """Fills in forms in the built app on an emulator the way a person does, then photographs its screens: screens.py <out dir>
 Every tap is found by the words on the screen, so a screen that does not open stops the run."""
-import os, re, subprocess, sys, time
+import glob, json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 OUT, APP = sys.argv[1], "cc.llcformation.forms"
 def adb(*a, raw=False):
@@ -53,10 +53,10 @@ def write(label, text):
     press(reach(label, field=True)); sh("input text '" + text.replace(" ", "%s") + "'"); time.sleep(0.8)
     if not any(text in (n.get("text") or "") for n in nodes()): stop(f"'{text}' did not arrive in '{label}'")
     close_keyboard()
-def start(pose=None):
+def start(pose=None, lang=None):
     sh(f"am force-stop {APP}")
     if pose: sh(f"pm clear {APP}")
-    sh(f"am start -W -n {APP}/.MainActivity" + (f" --es pose {pose}" if pose else "")); time.sleep(2)
+    sh(f"am start -W -n {APP}/.MainActivity" + (f" --es pose {pose}" if pose else "") + (f" --es lang {lang}" if lang else "")); time.sleep(2)
 
 W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
 sh("settings put global hide_error_dialogs 1"); sh("settings put secure show_ime_with_hard_keyboard 0"); sh("cmd autofill set default-augmented-service-enabled 0 false")
@@ -95,8 +95,15 @@ def pictures():
         start(pose); wait(words); time.sleep(3); shot(name)
     sh(f"cmd uimode night yes"); start("signed"); wait("The filled-in form"); time.sleep(3); shot("dark-1-signed"); start("w9-open"); wait("Who is being paid?"); time.sleep(1); shot("dark-3-w9"); sh("cmd uimode night no")
 
-failed = []
-for walk in (typed, sent_on, pictures):
+# 4. The app in every language it has words for: the first screen, the W-8BEN's questions and the finished form, each found by its own words.
+def languages():
+    for file in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../app/src/main/assets/words/*.json"))):
+        lang = os.path.basename(file)[:-5]; said = json.load(open(file))["words"]
+        for name, pose, words in (("forms", "forms", said["You get paid"]), ("w8ben-questions", "w8ben-open", said["Who is being paid?"]), ("w8ben", "w8ben", said["Your {form}"].replace("{form}", "W-8BEN"))):
+            start(pose, lang); wait(words); time.sleep(3 if name == "w8ben" else 1.5); shot(f"{lang}-{name}")
+
+failed, part = [], os.environ.get("PART", "all")
+for walk in {"all": (typed, sent_on, pictures, languages), "walk": (typed, sent_on, pictures), "languages": (languages,)}[part]:
     try: walk()
     except (SystemExit, Exception) as why: failed.append(f"{walk.__name__}: {why}"); shot("stopped-" + walk.__name__)
 crash = adb("logcat", "-d", "-b", "crash")

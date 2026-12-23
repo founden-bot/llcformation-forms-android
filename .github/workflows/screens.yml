@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       api: { description: 'Android API level', default: '35' }
+      part: { description: 'all, walk or languages', default: 'all' }
 permissions:
   contents: write
 jobs:
@@ -32,11 +33,11 @@ jobs:
           disable-animations: true
           script: |
             adb install -r taxforms.apk
-            python3 store/screens.py shots
+            PART=${{ inputs.part }} python3 store/screens.py shots
       - name: Frame them for the store
         run: |
           mkdir -p ~/.fonts && curl -sfL 'https://github.com/google/fonts/raw/main/ofl/publicsans/PublicSans%5Bwght%5D.ttf' -o ~/.fonts/PublicSans.ttf && fc-cache -f
-          sudo apt-get install -y -qq imagemagick > /dev/null
+          sudo apt-get install -y -qq imagemagick fonts-noto-core fonts-noto-cjk > /dev/null
           python3 store/frame.py shots framed
       - name: Publish
         if: always()
