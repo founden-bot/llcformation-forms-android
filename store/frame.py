@@ -13,13 +13,19 @@ def quiet_bar(src):
     subprocess.run(["convert", src, "-fill", tint, "-draw", "rectangle 0,0 1080,112", out], check=True); return out
 data = lambda p: "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode()
 os.makedirs(OUT, exist_ok=True)
-for name, words in (("1-signed", "A signed W-9 in two minutes"), ("2-forms", "The IRS's own forms, in plain words"), ("3-w9", "Say who is paid. It picks the right box."), ("4-sign", "Sign with your finger"), ("5-nec", "A 1099-NEC for every freelancer"), ("6-saved", "Send it again any time"), ("7-ss4", "Apply for an EIN from abroad")):
+SETS = {
+    # The US and US Spanish listings lead with the W-9, every other one with the W-8BEN.
+    "us": (("1-signed", "A signed W-9 in two minutes"), ("2-forms", "The IRS's own forms, in plain words"), ("3-w9", "Say who is paid. It picks the right box."), ("4-sign", "Sign with your finger"), ("5-nec", "A 1099-NEC for every freelancer"), ("6-saved", "Send it again any time"), ("7-ss4", "Apply for an EIN from abroad")),
+    "abroad": (("9-w8ben", "Paid by a US client? Your W-8BEN as a PDF"), ("9-w8ben-questions", "Plain questions, the right line"), ("2-forms", "The IRS's own forms, in plain words"), ("7-ss4", "Apply for an EIN from abroad"), ("4-sign", "A W-9 is signed with your finger"), ("6-saved", "Send it again any time")),
+}
+for folder, name, words, place in ((f, n, w, i) for f, all in SETS.items() for i, (n, w) in enumerate(all, 1)):
+    os.makedirs(f"{OUT}/{folder}", exist_ok=True)
     src = f"{SHOTS}/{name}.png"
     if not os.path.exists(src): continue
     draw(f'''<!doctype html><html lang="en"><meta charset="utf-8"><style>*{{margin:0;box-sizing:border-box}}html,body{{width:1080px;height:1920px;overflow:hidden;background:#E4E4E7;font-family:{FONT}}}
 h1{{height:300px;padding:30px 80px 0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:76px;line-height:1.14;font-weight:700;letter-spacing:-0.02em;color:#18181B;text-wrap:balance}}
-.p{{width:860px;margin:0 auto;border-radius:56px;border:12px solid #18181B;overflow:hidden;background:#18181B}}.p img{{display:block;width:100%}}</style><h1>{html.escape(words)}</h1><div class="p"><img src="{data(quiet_bar(src))}"></div></html>''', f"{OUT}/{name}.png", 1080, 1920)
-draw(f'''<!doctype html><html lang="en"><meta charset="utf-8"><style>*{{margin:0;box-sizing:border-box}}html,body{{width:1024px;height:500px;overflow:hidden;background:#F4F4F5;font-family:{FONT}}}
+.p{{width:860px;margin:0 auto;border-radius:56px;border:12px solid #18181B;overflow:hidden;background:#18181B}}.p img{{display:block;width:100%}}</style><h1>{html.escape(words)}</h1><div class="p"><img src="{data(quiet_bar(src))}"></div></html>''', f"{OUT}/{folder}/{place}-{name.split(chr(45), 1)[1]}.png", 1080, 1920)
+for folder, line in (("us", "W-9 and 1099 forms, filled in on your phone"), ("abroad", "W-8BEN and W-9 forms, filled in on your phone")): draw(f'''<!doctype html><html lang="en"><meta charset="utf-8"><style>*{{margin:0;box-sizing:border-box}}html,body{{width:1024px;height:500px;overflow:hidden;background:#F4F4F5;font-family:{FONT}}}
 body{{display:flex;align-items:center;gap:56px;padding:0 72px}}img{{width:220px;height:220px;border-radius:50px;flex:none}}h1{{font-size:56px;line-height:1.14;font-weight:700;color:#18181B;text-wrap:balance}}p{{margin-top:18px;font-size:27px;line-height:1.4;color:#52525B;text-wrap:pretty}}</style>
-<img src="{data(HERE + "/icon-512.png")}"><div><h1>W-9 and 1099 forms, filled in on your phone</h1><p>Sign with your finger and send the PDF. Free, and nothing you type leaves the phone.</p></div></html>''', f"{OUT}/feature.png", 1024, 500)
-print(sorted(os.listdir(OUT)))
+<img src="{data(HERE + "/icon-512.png")}"><div><h1>{line}</h1><p>A few plain questions, and the PDF is ready to send. Free, and nothing you type leaves the phone.</p></div></html>''', f"{OUT}/{folder}/feature.png", 1024, 500)
+print({f: sorted(os.listdir(f"{OUT}/{f}")) for f in SETS})

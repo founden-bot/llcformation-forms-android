@@ -88,7 +88,7 @@ def sent_on():
 
 # 3. Every form makes its PDF, on made-up answers, and the store's pictures are taken.
 def pictures():
-    for name, pose, words in (("1-signed", "signed", "The filled-in form"), ("2-forms", "forms", "Form W-9"), ("3-w9", "w9-open", "Who is being paid?"), ("4-sign", "signing", "Sign the form"), ("5-nec", "nec", "The filled-in form"), ("6-saved", "saved", "Signed"), ("7-ss4", "ss4", "The filled-in form"), ("8-f2553", "f2553", "The filled-in form"), ("9-w8ben", "w8ben", "The filled-in form"), ("10-about", "about", "Your privacy")):
+    for name, pose, words in (("1-signed", "signed", "The filled-in form"), ("2-forms", "forms", "Form W-9"), ("3-w9", "w9-open", "Who is being paid?"), ("4-sign", "signing", "Sign the form"), ("5-nec", "nec", "The filled-in form"), ("6-saved", "saved", "Signed"), ("7-ss4", "ss4", "The filled-in form"), ("8-f2553", "f2553", "The filled-in form"), ("9-w8ben", "w8ben", "The filled-in form"), ("9-w8ben-questions", "w8ben-open", "Who is being paid?"), ("10-about", "about", "Your privacy")):
         start(pose); wait(words); time.sleep(3); shot(name)
     sh(f"cmd uimode night yes"); start("signed"); wait("The filled-in form"); time.sleep(3); shot("dark-1-signed"); start("w9-open"); wait("Who is being paid?"); time.sleep(1); shot("dark-3-w9"); sh("cmd uimode night no")
 
