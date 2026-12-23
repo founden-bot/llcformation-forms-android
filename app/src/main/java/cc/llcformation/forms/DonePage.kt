@@ -130,8 +130,8 @@ fun DonePage(model: AppModel, id: String, praise: () -> Unit) {
             }
             Card {
                 if (entry.form == "w9" && entry.signature == null) {
-                    ActionRow("Sign it here", Icons.Outlined.Draw, strong = true, on = form.blank.isEmpty()) { signing = true }
-                    if (form.blank.isNotEmpty()) Text("To sign it here, first fill in ${form.blank.joinToString(", ")}.", style = MaterialTheme.typography.bodySmall, color = quiet, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
+                    ActionRow(t("Sign it here"), Icons.Outlined.Draw, strong = true, on = form.blank.isEmpty()) { signing = true }
+                    if (form.blank.isNotEmpty()) Text(t("To sign it here, first fill in {list}.", "list" to Said.list(form.blank)), style = MaterialTheme.typography.bodySmall, color = quiet, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
                     Line()
                 }
                 ActionRow(t("Send the PDF"), Icons.Outlined.Share, strong = true) { used = true; Out.share(context, form) }
@@ -154,7 +154,7 @@ fun DonePage(model: AppModel, id: String, praise: () -> Unit) {
                     }
                 }
             }
-            if (entry.form == "nec") Card { ActionRow("Make one for the next person", Icons.Outlined.PersonAdd, strong = true) { model.again(id) } }
+            if (entry.form == "nec") Card { ActionRow(t("Make one for the next person"), Icons.Outlined.PersonAdd, strong = true) { model.again(id) } }
             if (form.next.isNotEmpty()) Group(t("Next")) { form.next.forEachIndexed { i, step -> if (i > 0) Line(); NextRow(model, step, "${entry.form}-done") } }
         }
     }
@@ -167,7 +167,7 @@ private fun ReadPage(made: MadeForm, title: String, onBack: () -> Unit) {
     var large by remember { mutableStateOf(false) }
     val pages by produceState(0) { value = Pdf.count(context, made) }
     BackHandler(onBack = onBack)
-    Screen(title, onBack = onBack, actions = { IconButton(onClick = { large = !large }) { Icon(if (large) Icons.Outlined.ZoomOut else Icons.Outlined.ZoomIn, if (large) "Smaller" else "Larger") } }) {
+    Screen(title, onBack = onBack, actions = { IconButton(onClick = { large = !large }) { Icon(if (large) Icons.Outlined.ZoomOut else Icons.Outlined.ZoomIn, t(if (large) "Smaller" else "Larger")) } }) {
         BoxWithConstraints {
             val wide = maxWidth * if (large) 2f else 1f
             Column(Modifier.horizontalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -197,30 +197,37 @@ private fun SignPage(first: List<List<Float>>, onBack: () -> Unit, onSign: (Sign
     // Something is written: the length of the lines, since how many points a stroke has depends on the phone.
     val drawn = strokes.sumOf { s -> s.zipWithNext { a, b -> (b - a).getDistance().toDouble() }.sum() } > 40 * density
     BackHandler(onBack = onBack)
-    Screen("Sign your W-9", onBack = onBack, bottom = {
+    Screen(t("Sign your W-9"), onBack = onBack, bottom = {
         Column(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SignaturePad(strokes)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Date: ${usDay()}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = quiet)
-                TextButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty()) { Text("Clear") }
+                Text(t("Date: {day}", "day" to usDay()), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = quiet)
+                TextButton(onClick = { strokes.clear() }, enabled = strokes.isNotEmpty()) { Text(t("Clear")) }
             }
-            BigButton("Sign the form", on = drawn) { onSign(Signature(strokes.map { s -> s.flatMap { listOf(it.x, it.y) } }, usDay())) }
+            BigButton(t("Sign the form"), on = drawn) { onSign(Signature(strokes.map { s -> s.flatMap { listOf(it.x, it.y) } }, usDay())) }
         }
     }) {
-        Text("Under penalties of perjury, I certify that:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(t("Under penalties of perjury, I certify that:"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         CERTIFY.forEachIndexed { i, line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium); Text(line, style = MaterialTheme.typography.bodyMedium) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(t(line), style = MaterialTheme.typography.bodyMedium)
+                    // What is signed is the form's own English: it stands under the IRS's translation of it.
+                    if (t(line) != line) Text(line, style = MaterialTheme.typography.bodySmall, color = quiet)
+                }
+            }
         }
-        Text("Has the IRS told you that you are subject to backup withholding? Then print the form, cross out item 2 and sign it with a pen.", style = MaterialTheme.typography.bodySmall, color = quiet)
+        Text(t("Has the IRS told you that you are subject to backup withholding? Then print the form, cross out item 2 and sign it with a pen."), style = MaterialTheme.typography.bodySmall, color = quiet)
     }
 }
 
 @Composable
 private fun SignaturePad(strokes: MutableList<List<Offset>>) = Box(
-    Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)).semantics { contentDescription = "Signature" }
+    Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)).semantics { contentDescription = t("Signature") }
         .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown()
@@ -235,7 +242,7 @@ private fun SignaturePad(strokes: MutableList<List<Offset>>) = Box(
             }
         },
 ) {
-    if (strokes.isEmpty()) Text("Sign with your finger", Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF5B5B64))
+    if (strokes.isEmpty()) Text(t("Sign with your finger"), Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF5B5B64))
     Canvas(Modifier.fillMaxSize()) {
         val base = size.height - 40.dp.toPx()
         drawLine(Color(0xFFC4C4CC), Offset(24.dp.toPx(), base), Offset(size.width - 24.dp.toPx(), base), 1.dp.toPx())
