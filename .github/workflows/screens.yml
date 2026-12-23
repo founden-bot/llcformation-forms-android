@@ -1,0 +1,47 @@
+# Fills in forms in the built app on an emulator the way a person does, and photographs its screens for the store. Run by hand: it takes the
+# newest build's app.
+name: screens
+on:
+  workflow_dispatch:
+    inputs:
+      api: { description: 'Android API level', default: '35' }
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: The newest build
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG=$(gh release list --limit 40 --json tagName --jq '[.[].tagName|select(startswith("build-"))][0]'); echo "$TAG"
+          gh release download "$TAG" -p taxforms.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r taxforms.apk
+            python3 store/screens.py shots
+      - name: Frame them for the store
+        run: |
+          mkdir -p ~/.fonts && curl -sfL 'https://github.com/google/fonts/raw/main/ofl/publicsans/PublicSans%5Bwght%5D.ttf' -o ~/.fonts/PublicSans.ttf && fc-cache -f
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          python3 store/frame.py shots framed
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p shots framed; zip -qr shots.zip shots framed
+          gh release create "screens-${{ github.run_number }}" shots.zip --title "Screens ${{ github.run_number }}" --notes "At ${{ github.sha }}" --prerelease

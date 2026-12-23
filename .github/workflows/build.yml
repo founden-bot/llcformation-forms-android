@@ -1,0 +1,53 @@
+# Checks and builds the app on every push: the bundle Google Play takes, signed with the upload key kept in this repository's
+# secrets, and an installable copy for a look on a device. Both, with the build log, go up as a release of this repository.
+name: build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'store/**', '.github/workflows/screens.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.9.4' }
+      - name: Upload key
+        env:
+          KEY: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/upload.p12"; echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"; fi
+      - name: Check and build
+        env:
+          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          gradle --no-daemon lintRelease bundleRelease assembleRelease 2>&1 | tee build.log
+      - name: The app must not be able to go online
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump permissions app/build/outputs/apk/release/app-release.apk | tee permissions.txt
+          ! grep -qE "INTERNET|ACCESS_NETWORK_STATE|AD_ID" permissions.txt
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -E "^e: |error:|FAILED|What went wrong|BUILD SUCCESSFUL|AssertionError|Error:" build.log | head -200 > errors.txt || true
+          tail -c 200000 build.log > build-log.txt || true
+          FILES="errors.txt build-log.txt"
+          cp app/build/outputs/bundle/release/app-release.aab taxforms.aab 2>/dev/null && FILES="$FILES taxforms.aab" || true
+          cp app/build/outputs/apk/release/app-release.apk taxforms.apk 2>/dev/null && FILES="$FILES taxforms.apk" || true
+          cp app/build/reports/lint-results-release.txt lint.txt 2>/dev/null && FILES="$FILES lint.txt" || true
+          cp permissions.txt permissions-list.txt 2>/dev/null && FILES="$FILES permissions-list.txt" || true
+          gh release create "build-${{ github.run_number }}" $FILES --title "Build ${{ github.run_number }}" --notes "${{ job.status }} at ${{ github.sha }}" --prerelease
