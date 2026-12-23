@@ -72,7 +72,7 @@ fun FormPage(model: AppModel, work: FormWork) {
     val open = screen?.sections?.flatMap { it.rows }?.firstOrNull { it.t == "pick" && it.id == picking }
     if (open != null) { OptionList(open, { picking = null }) { work.answer(open.id, it); picking = null }; return }
 
-    Screen("Form $number", onBack = model::back, scroll = scroll) {
+    Screen(t("Form {form}", "form" to number), onBack = model::back, scroll = scroll) {
         screen?.sections?.forEach { section -> key(section.id) {
             val rows: @Composable () -> Unit = {
                 section.rows.forEachIndexed { i, row ->
@@ -86,18 +86,18 @@ fun FormPage(model: AppModel, work: FormWork) {
                 var shown by rememberSaveable(section.id) { mutableStateOf(false) }
                 Cell(onClick = { shown = !shown }) {
                     Text(section.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Icon(if (shown) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (shown) "Close" else "Open", tint = quiet)
+                    Icon(if (shown) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (shown) t("Close") else null, tint = quiet)
                 }
                 if (shown) { Line(); rows() }
             } else if (section.rows.isNotEmpty()) Group(section.title, section.note) { rows() }
         } }
         if (!screen?.next.isNullOrEmpty()) Card { screen?.next?.forEachIndexed { i, step -> if (i > 0) Line(); NextRow(model, step, work.form) } }
         if (screen?.can == true) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton(if (work.making) "Filling in the form" else "Make my $number", busy = work.making) { focus.clearFocus(); work.make() }
+            BigButton(if (work.making && Said.lang == "en") "Filling in the form" else t("Make my {form}", "form" to number), busy = work.making) { focus.clearFocus(); work.make() }
             val problem = work.problem
             if (problem != null) Text(problem, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            else if (screen.blank.isNotEmpty()) Text("Still empty: ${screen.blank.joinToString(", ")}. You can write these on the printed form.", style = MaterialTheme.typography.bodyMedium, color = quiet)
-            Text("Nothing you type leaves your phone.", style = MaterialTheme.typography.bodyMedium, color = quiet)
+            else if (screen.blank.isNotEmpty()) Text(t("Still empty: {list}. You can write these on the printed form.", "list" to Said.list(screen.blank)), style = MaterialTheme.typography.bodyMedium, color = quiet)
+            Text(t("Nothing you type leaves your phone."), style = MaterialTheme.typography.bodyMedium, color = quiet)
         }
     }
 }
@@ -117,7 +117,7 @@ private fun FormRow(row: Row, section: Section, work: FormWork, pick: () -> Unit
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(row.label, style = MaterialTheme.typography.bodyMedium, color = quiet)
                 val chosen = row.options.firstOrNull { it.id == row.value }?.name
-                Text(chosen ?: "Choose", style = MaterialTheme.typography.bodyLarge, color = if (chosen == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                Text(chosen ?: t("Choose"), style = MaterialTheme.typography.bodyLarge, color = if (chosen == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                 if (row.hint != null) Text(row.hint, style = MaterialTheme.typography.bodySmall, color = quiet)
             }
             Icon(Icons.Outlined.UnfoldMore, null, tint = quiet)
@@ -189,11 +189,11 @@ private fun OptionList(row: Row, onBack: () -> Unit, onPick: (String) -> Unit) {
     BackHandler(onBack = onBack)
     Screen(row.label, onBack = onBack) {
         if (row.options.size > 12) OutlinedTextField(
-            words, { words = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text("Search") }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            words, { words = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp), placeholder = { Text(t("Search")) }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         )
         val shown = row.options.filter { it.name.contains(words.trim(), ignoreCase = true) }
-        if (shown.isEmpty()) Text("Nothing by that name", style = MaterialTheme.typography.bodyMedium, color = quiet)
+        if (shown.isEmpty()) Text(t("Nothing by that name"), style = MaterialTheme.typography.bodyMedium, color = quiet)
         else Card { Column(Modifier.selectableGroup()) { shown.forEach { OptionRow(it, it.id == row.value) { onPick(it.id) } } } }
     }
 }
@@ -207,7 +207,7 @@ private fun DayLine(row: Row, set: (String) -> Unit) {
     Cell(onClick = { open = true }) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(row.label, style = MaterialTheme.typography.bodyMedium, color = quiet)
-            Text(day?.let(::longDay) ?: "Choose", style = MaterialTheme.typography.bodyLarge, color = if (day == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Text(day?.let(::longDay) ?: t("Choose"), style = MaterialTheme.typography.bodyLarge, color = if (day == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             if (row.hint != null) Text(row.hint, style = MaterialTheme.typography.bodySmall, color = quiet)
         }
         Icon(Icons.Outlined.CalendarMonth, null, tint = quiet)
@@ -217,8 +217,8 @@ private fun DayLine(row: Row, set: (String) -> Unit) {
         val state = rememberDatePickerState(initialSelectedDateMillis = first.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
         DatePickerDialog(
             onDismissRequest = { open = false },
-            confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { set(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; open = false }) { Text("OK") } },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { set(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; open = false }) { Text(t("Done")) } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(t("Cancel")) } },
         ) { DatePicker(state) }
     }
 }

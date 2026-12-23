@@ -45,6 +45,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,8 +54,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -94,7 +97,11 @@ fun AppTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = if (
 val quiet: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 fun usDay(day: LocalDate = LocalDate.now()): String = day.format(DateTimeFormatter.ofPattern("MM/dd/yyyy", Locale.US))
-fun longDay(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US))
+fun longDay(day: LocalDate): String = Said.day(day)
+
+/** Lays its page out from right to left, or from left to right. */
+@Composable
+fun Reads(rtl: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, content = content)
 
 /** A page with its title on top and everything on it in one scrolling column, so a keyboard can reach every field. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,7 +115,7 @@ fun Screen(
         topBar = {
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
+                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, t("Back")) } },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background),
             )

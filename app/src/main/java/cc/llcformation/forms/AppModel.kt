@@ -79,7 +79,7 @@ class FormWork(private val model: AppModel, first: SavedForm) {
         model.viewModelScope.launch {
             val made = turn.withLock { model.engine.make(form, kept, null) }
             making = false
-            problem = if (made == null) "The form could not be made. Close the app and try again." else made.problem
+            problem = if (made == null) t("The form could not be made. Go back, check the answers and try again.") else made.problem
             if (made?.pdf != null && made.problem == null) { model.finish(id, made, null); model.pages += Page.Done(id) }
         }
     }
@@ -117,6 +117,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun entry(id: String) = forms.firstOrNull { it.id == id }
     fun kind(form: String?) = groups.flatMap { it.forms }.firstOrNull { it.id == form }
     fun back() { pages.removeLastOrNull() }
+
+    private var spoken = Said.lang
+    /** The phone's language was changed while the app was open: everything the engine said is asked again. */
+    fun speak() {
+        if (spoken == Said.lang) return
+        spoken = Said.lang
+        works.clear()
+        pdfs.clear()
+        viewModelScope.launch { engine.language(spoken); groups = engine.forms() }
+    }
+    /** Whether a form's pages read from right to left: only when its own words do. */
+    fun reads(form: String?) = Said.rtl && kind(form)?.own == true
 
     /** Opens a new form, with answers of an earlier one when there are any. */
     fun begin(form: String, from: String? = null) { viewModelScope.launch { pages += Page.Form(add(form, from)) } }

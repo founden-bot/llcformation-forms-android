@@ -36,11 +36,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val pose = intent.getStringExtra("pose")
+        // The store's pictures are taken in a language of their own.
+        if (pose != null) Said.load(this, intent.getStringExtra("lang") ?: "en") else Said.load(this)
+        model.speak()
         enableEdgeToEdge()
         // A tax number on the screen stays out of the list of recent apps.
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
-        if (savedInstanceState == null) intent.getStringExtra("pose")?.let(model::pose)
-        setContent { AppTheme { Root(model, this) } }
+        if (savedInstanceState == null) pose?.let(model::pose)
+        setContent { AppTheme { Reads(Said.rtl) { Root(model, this) } } }
     }
 
     /** Asks for a rating once, when someone leaves a form they sent, saved or printed. */
@@ -60,8 +64,8 @@ fun Root(model: AppModel, activity: Activity) {
         Box(Modifier.weight(1f)) {
             held.SaveableStateProvider(page?.toString() ?: model.tab.name) {
                 when (page) {
-                    is Page.Form -> model.entry(page.id)?.let { FormPage(model, model.work(it)) }
-                    is Page.Done -> DonePage(model, page.id) { (activity as? MainActivity)?.askForReview() }
+                    is Page.Form -> model.entry(page.id)?.let { Reads(model.reads(it.form)) { FormPage(model, model.work(it)) } }
+                    is Page.Done -> Reads(model.reads(model.entry(page.id)?.form)) { DonePage(model, page.id) { (activity as? MainActivity)?.askForReview() } }
                     null -> when (model.tab) {
                         Tab.FORMS -> HomePage(model)
                         Tab.SAVED -> SavedPage(model)
@@ -71,7 +75,7 @@ fun Root(model: AppModel, activity: Activity) {
             }
         }
         if (page == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
-            listOf(Triple(Tab.FORMS, "Forms", Icons.Outlined.Description), Triple(Tab.SAVED, "Saved", Icons.Outlined.Folder), Triple(Tab.ABOUT, "About", Icons.Outlined.Info)).forEach { (tab, name, icon) ->
+            listOf(Triple(Tab.FORMS, t("Forms"), Icons.Outlined.Description), Triple(Tab.SAVED, t("Saved"), Icons.Outlined.Folder), Triple(Tab.ABOUT, t("About"), Icons.Outlined.Info)).forEach { (tab, name, icon) ->
                 NavigationBarItem(
                     selected = model.tab == tab, onClick = { model.tab = tab }, icon = { Icon(icon, null) }, label = { Text(name, maxLines = 1) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.onSurface, indicatorColor = MaterialTheme.colorScheme.secondaryContainer),

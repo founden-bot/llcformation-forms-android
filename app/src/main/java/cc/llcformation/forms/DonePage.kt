@@ -119,14 +119,14 @@ fun DonePage(model: AppModel, id: String, praise: () -> Unit) {
     val form = made
 
     if (signing) { SignPage(if (model.showsSigning) Pose.ink else emptyList(), { signing = false }) { signature -> signing = false; scope.launch { if (!model.sign(id, signature)) failed = true } }; return }
-    if (reading && form != null) { ReadPage(form, "Form $number") { reading = false }; return }
+    if (reading && form != null) { ReadPage(form, t("Form {form}", "form" to number)) { reading = false }; return }
 
-    Screen("Your $number", onBack = model::back, scroll = scroll) {
-        if (failed) Text("The form could not be made. Go back, check the answers and try again.", style = MaterialTheme.typography.bodyLarge)
+    Screen(t("Your {form}", "form" to number), onBack = model::back, scroll = scroll) {
+        if (failed) Text(t("The form could not be made. Go back, check the answers and try again."), style = MaterialTheme.typography.bodyLarge)
         else if (form == null) Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else {
-            Box(Modifier.fillMaxWidth().aspectRatio(8.5f / 11f).clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable(onClickLabel = "Read the whole form") { reading = true }, contentAlignment = Alignment.Center) {
-                picture?.let { Image(it, "The filled-in form", Modifier.fillMaxSize()) } ?: CircularProgressIndicator()
+            Box(Modifier.fillMaxWidth().aspectRatio(8.5f / 11f).clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).clickable(onClickLabel = t("Read the whole form")) { reading = true }, contentAlignment = Alignment.Center) {
+                picture?.let { Image(it, if (Said.lang == "en") "The filled-in form" else t("Your {form}", "form" to number), Modifier.fillMaxSize()) } ?: CircularProgressIndicator()
             }
             Card {
                 if (entry.form == "w9" && entry.signature == null) {
@@ -134,15 +134,15 @@ fun DonePage(model: AppModel, id: String, praise: () -> Unit) {
                     if (form.blank.isNotEmpty()) Text("To sign it here, first fill in ${form.blank.joinToString(", ")}.", style = MaterialTheme.typography.bodySmall, color = quiet, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
                     Line()
                 }
-                ActionRow("Send the PDF", Icons.Outlined.Share, strong = true) { used = true; Out.share(context, form) }
+                ActionRow(t("Send the PDF"), Icons.Outlined.Share, strong = true) { used = true; Out.share(context, form) }
                 Line()
-                ActionRow("Save it to this phone", Icons.Outlined.SaveAlt) { save.launch(form.file) }
+                ActionRow(t("Save it to this phone"), Icons.Outlined.SaveAlt) { save.launch(form.file) }
                 Line()
-                ActionRow("Print it", Icons.Outlined.Print) { used = true; Out.print(context, form) }
+                ActionRow(t("Print it"), Icons.Outlined.Print) { used = true; Out.print(context, form) }
                 Line()
-                ActionRow("Change an answer", Icons.Outlined.Edit) { model.pages.removeAll { it == Page.Done(id) || it == Page.Form(id) }; model.pages += Page.Form(id) }
+                ActionRow(t("Change an answer"), Icons.Outlined.Edit) { model.pages.removeAll { it == Page.Done(id) || it == Page.Form(id) }; model.pages += Page.Form(id) }
             }
-            Group("What to do now") {
+            Group(t("What to do now")) {
                 SelectionContainer {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         form.steps.forEachIndexed { i, step ->
@@ -155,7 +155,7 @@ fun DonePage(model: AppModel, id: String, praise: () -> Unit) {
                 }
             }
             if (entry.form == "nec") Card { ActionRow("Make one for the next person", Icons.Outlined.PersonAdd, strong = true) { model.again(id) } }
-            if (form.next.isNotEmpty()) Group("Next") { form.next.forEachIndexed { i, step -> if (i > 0) Line(); NextRow(model, step, "${entry.form}-done") } }
+            if (form.next.isNotEmpty()) Group(t("Next")) { form.next.forEachIndexed { i, step -> if (i > 0) Line(); NextRow(model, step, "${entry.form}-done") } }
         }
     }
 }

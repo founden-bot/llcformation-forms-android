@@ -47,7 +47,7 @@ class Engine(context: Context) {
         view.addJavascriptInterface(Host(app), "Host")
         view.webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView, url: String?) {
-                v.evaluateJavascript("$script\nfunction readForm(p){return Host.readForm(p)}\nvar made=null,failed=null;function makeForm(f,k,s,t){made=failed=null;FormsApp.engine.make(f,k,s,t).then(function(r){made=r},function(e){failed=String(e)})}") { ready.complete(Unit) }
+                v.evaluateJavascript("$script\nfunction readForm(p){return Host.readForm(p)}\nvar made=null,failed=null;function makeForm(f,k,s,t){made=failed=null;FormsApp.engine.make(f,k,s,t).then(function(r){made=r},function(e){failed=String(e)})}\nFormsApp.engine.language('${Said.lang}')") { ready.complete(Unit) }
             }
             /** Android may end the page to win back memory: the next question opens a new one. */
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -73,6 +73,7 @@ class Engine(context: Context) {
         withTimeoutOrNull(15_000) { run(code) } ?: withTimeoutOrNull(15_000) { run(code) } ?: error("$name gave no answer")
     }
 
+    suspend fun language(tag: String): String = ask("language", tag)
     suspend fun forms(): List<FormGroup> = readGroups(ask("forms"))
     suspend fun start(form: String): String = ask("start", form, today())
     suspend fun describe(form: String, kept: String): FormScreen = readScreen(ask("describe", form, kept, today()))
