@@ -1,0 +1,19 @@
+name: fetch
+on:
+  push:
+    branches: [fetch-14]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the finished build on a branch of its own
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/out && cd /tmp/out && gh release download build-14 -R "$GITHUB_REPOSITORY" && ls -la
+          git init -q && git checkout -q --orphan artifact-14 && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build 14"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" artifact-14
